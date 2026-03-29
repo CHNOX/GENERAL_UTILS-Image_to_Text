@@ -3,9 +3,14 @@ from tkinter import filedialog, messagebox
 import pytesseract
 from PIL import Image
 from pathlib import Path
+from typing import Optional
+import os
+
+pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+os.environ["TESSDATA_PREFIX"] = str(Path.home() / "tessdata")
 
 
-def select_image() -> Path | None:
+def select_image() -> Optional[Path]:
     root = tk.Tk()
     root.withdraw()
     file_path = filedialog.askopenfilename(
