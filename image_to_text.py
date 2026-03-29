@@ -1,27 +1,34 @@
-import tkinter as tk
-from tkinter import filedialog, messagebox
+import subprocess
+from typing import List
 import pytesseract
 from PIL import Image
 from pathlib import Path
-from typing import Optional
 import os
 
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 os.environ["TESSDATA_PREFIX"] = str(Path.home() / "tessdata")
 
 
-def select_image() -> Optional[Path]:
-    root = tk.Tk()
-    root.withdraw()
-    file_path = filedialog.askopenfilename(
-        title="Seleziona un'immagine",
-        filetypes=[
-            ("Immagini", "*.png *.jpg *.jpeg *.bmp *.tiff *.tif *.webp"),
-            ("Tutti i file", "*.*"),
-        ],
+def select_images() -> List[Path]:
+    ps_script = """
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.OpenFileDialog
+$dialog.Multiselect = $true
+$dialog.Title = "Seleziona una o piu immagini"
+$dialog.Filter = "Immagini|*.png;*.jpg;*.jpeg;*.bmp;*.tiff;*.tif;*.webp|Tutti i file|*.*"
+if ($dialog.ShowDialog() -eq 'OK') {
+    $dialog.FileNames -join '|'
+}
+"""
+    result = subprocess.run(
+        ["powershell", "-WindowStyle", "Hidden", "-Command", ps_script],
+        capture_output=True,
+        text=True,
     )
-    root.destroy()
-    return Path(file_path) if file_path else None
+    output = result.stdout.strip()
+    if not output:
+        return []
+    return [Path(p) for p in output.split("|")]
 
 
 def extract_text(image_path: Path) -> str:
@@ -34,31 +41,36 @@ def extract_text(image_path: Path) -> str:
     return text.strip()
 
 
-def save_text(text: str, image_path: Path) -> Path:
-    output_path = image_path.with_suffix(".txt")
-    output_path.write_text(text, encoding="utf-8")
-    return output_path
-
-
 def main():
     print("=== Image to Text ===")
 
-    image_path = select_image()
-    if not image_path:
+    image_paths = select_images()
+    if not image_paths:
         print("Nessuna immagine selezionata. Uscita.")
         return
 
-    print(f"Immagine selezionata: {image_path}")
-    print("Estrazione testo in corso...")
+    all_texts = []
 
-    text = extract_text(image_path)
+    for image_path in image_paths:
+        print(f"\nElaborazione: {image_path.name}")
+        text = extract_text(image_path)
+        if text:
+            print(f"  Testo estratto ({len(text)} caratteri)")
+            all_texts.append(f"=== {image_path.name} ===\n{text}")
+        else:
+            print("  Nessun testo rilevato.")
 
-    if not text:
-        print("Nessun testo rilevato nell'immagine.")
+    if not all_texts:
+        print("\nNessun testo rilevato in nessuna immagine.")
         return
 
-    output_path = save_text(text, image_path)
-    print(f"\n--- Testo estratto ---\n{text}\n----------------------")
+    combined = "\n\n".join(all_texts)
+
+    # Salva nella cartella della prima immagine
+    output_path = image_paths[0].parent / "output.txt"
+    output_path.write_text(combined, encoding="utf-8")
+
+    print(f"\n--- Testo estratto ---\n{combined}\n----------------------")
     print(f"\nFile salvato: {output_path}")
 
 
