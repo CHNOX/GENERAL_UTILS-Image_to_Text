@@ -215,11 +215,16 @@ Output: C:\foto\documento.txt
 
 ```
 Image_to_Text/
-├── image_to_text.py    # Script principale
-├── requirements.txt    # Dipendenze Python
-├── setup.bat           # Setup automatico (installazione con un click)
-└── README.md           # Questa documentazione
+├── image_to_text.py                            # Script principale
+├── requirements.txt                            # Dipendenze Python
+├── setup.bat                                   # Setup automatico (installazione con un click)
+├── installers/                                 # Installer e file di lingua (non tracciati da git)
+│   ├── tesseract-ocr-w64-setup-5.4.0.*.exe    # Installer Tesseract per Windows 64-bit
+│   └── ita.traineddata                         # Language pack italiano per Tesseract
+└── README.md                                   # Questa documentazione
 ```
+
+> La cartella `installers/` è esclusa dal tracking git (`.gitignore`) perché contiene file binari di grandi dimensioni (~63 MB totali). Viene usata automaticamente da `setup.bat` se presente, altrimenti i file vengono scaricati da internet.
 
 ---
 

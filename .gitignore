@@ -1,0 +1,17 @@
+# Binari e installer (file grandi, non tracciati da git)
+installers/
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Output OCR
+output.txt
+*.txt
+!requirements.txt
+
+# Ambienti virtuali
+.venv/
+venv/
+env/
