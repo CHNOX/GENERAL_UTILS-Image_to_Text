@@ -224,7 +224,7 @@ Image_to_Text/
 └── README.md                                   # Questa documentazione
 ```
 
-> La cartella `installers/` è esclusa dal tracking git (`.gitignore`) perché contiene file binari di grandi dimensioni (~63 MB totali). Viene usata automaticamente da `setup.bat` se presente, altrimenti i file vengono scaricati da internet.
+> La cartella `installers/` è inclusa nel repository per garantire un setup completamente offline. `setup.bat` la usa automaticamente; se i file non fossero presenti, li scaricherebbe da internet come fallback.
 
 ---
 

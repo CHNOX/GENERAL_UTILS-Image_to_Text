@@ -1,6 +1,3 @@
-# Binari e installer (file grandi, non tracciati da git)
-installers/
-
 # Cache Python
 __pycache__/
 *.pyc
