@@ -33,7 +33,32 @@ Strumento da riga di comando per estrarre testo da immagini tramite OCR (Optical
 
 ---
 
-## Installazione completa passo per passo
+## Setup automatico (consigliato)
+
+Per installare tutto in un solo click, esegui il file `setup.bat` incluso nel repository.
+
+**Come eseguirlo:**
+
+1. Apri Esplora file nella cartella del progetto
+2. Fai doppio click su `setup.bat`  
+   oppure, da terminale:
+   ```cmd
+   setup.bat
+   ```
+
+Il batch esegue automaticamente tutti i passi seguenti:
+- Verifica che Python sia installato e nel PATH
+- Installa `pytesseract` e `Pillow` da `requirements.txt`
+- Installa Tesseract OCR tramite `winget` (solo se non già presente)
+- Scarica il language pack italiano (`ita.traineddata`) da GitHub
+- Crea la cartella `%USERPROFILE%\tessdata\` e vi copia `ita.traineddata` ed `eng.traineddata`
+- Esegue una verifica finale per confermare che tutto funzioni
+
+> **Nota:** `winget` è incluso in Windows 10 (build 1809+) e Windows 11. Se non è disponibile, usa il Metodo B al punto 3 del setup manuale.
+
+---
+
+## Installazione manuale passo per passo
 
 ### 1. Clonare il repository
 
@@ -192,6 +217,7 @@ Output: C:\foto\documento.txt
 Image_to_Text/
 ├── image_to_text.py    # Script principale
 ├── requirements.txt    # Dipendenze Python
+├── setup.bat           # Setup automatico (installazione con un click)
 └── README.md           # Questa documentazione
 ```
 
