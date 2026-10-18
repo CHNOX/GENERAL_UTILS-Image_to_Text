@@ -1,4 +1,6 @@
 import subprocess
+import sys
+import traceback
 from typing import List
 import pytesseract
 from PIL import Image
@@ -10,20 +12,28 @@ os.environ["TESSDATA_PREFIX"] = str(Path.home() / "tessdata")
 
 
 def select_images() -> List[Path]:
+    # UTF-8 in uscita: senza, i nomi con lettere accentate arrivano storpiati
+    # Owner TopMost: la finestra di selezione compare sopra la console
     ps_script = """
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Windows.Forms
+$owner = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}
 $dialog = New-Object System.Windows.Forms.OpenFileDialog
 $dialog.Multiselect = $true
 $dialog.Title = "Seleziona una o piu immagini"
 $dialog.Filter = "Immagini|*.png;*.jpg;*.jpeg;*.bmp;*.tiff;*.tif;*.webp|Tutti i file|*.*"
-if ($dialog.ShowDialog() -eq 'OK') {
+if ($dialog.ShowDialog($owner) -eq 'OK') {
     $dialog.FileNames -join '|'
 }
 """
+    # CREATE_NO_WINDOW al posto di -WindowStyle Hidden, che nasconderebbe
+    # anche la console dell'eseguibile, condivisa con PowerShell
     result = subprocess.run(
-        ["powershell", "-WindowStyle", "Hidden", "-Command", ps_script],
+        ["powershell", "-NoProfile", "-Command", ps_script],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        creationflags=subprocess.CREATE_NO_WINDOW,
     )
     output = result.stdout.strip()
     if not output:
@@ -75,4 +85,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        print("\nERRORE durante l'elaborazione:")
+        traceback.print_exc()
+    # Lanciato con doppio clic, la console si chiuderebbe prima di poter leggere
+    if getattr(sys, "frozen", False):
+        input("\nPremi Invio per chiudere...")

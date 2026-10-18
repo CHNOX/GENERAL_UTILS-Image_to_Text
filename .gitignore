@@ -8,6 +8,11 @@ output.txt
 *.txt
 !requirements.txt
 
+# Build PyInstaller
+build/
+dist/
+*.spec
+
 # Ambienti virtuali
 .venv/
 venv/

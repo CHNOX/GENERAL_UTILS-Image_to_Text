@@ -5,6 +5,7 @@ chcp 65001 >nul
 :: Cartella dello script (radice del repository)
 set "REPO_DIR=%~dp0"
 set "INSTALLERS_DIR=%REPO_DIR%installers"
+set "TESS_EXE=C:\Program Files\Tesseract-OCR\tesseract.exe"
 
 echo ============================================
 echo   Image to Text - Setup automatico
@@ -12,36 +13,41 @@ echo ============================================
 echo.
 
 :: ─── Step 1: verifica Python ─────────────────
+:: Python serve solo per lanciare il sorgente: ImageToText.exe ne fa a meno
 echo [1/5] Verifica Python...
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo ERRORE: Python non trovato nel PATH.
-    echo Installa Python 3.8+ da https://www.python.org/downloads/
-    echo Assicurati di spuntare "Add Python to PATH" durante l'installazione.
-    pause
-    exit /b 1
+    set "HAS_PYTHON=0"
+    echo   Python non trovato: salto i passi Python.
+    echo   Va bene se userai ImageToText.exe, che non ne ha bisogno.
+) else (
+    set "HAS_PYTHON=1"
+    for /f "tokens=*" %%v in ('python --version 2^>^&1') do echo   Trovato: %%v
 )
-for /f "tokens=*" %%v in ('python --version 2^>^&1') do echo   Trovato: %%v
 echo.
 
 :: ─── Step 2: dipendenze Python ───────────────
 echo [2/5] Installazione dipendenze Python...
-python -m pip install --upgrade pip --quiet
-python -m pip install -r "%REPO_DIR%requirements.txt"
-if errorlevel 1 (
-    echo ERRORE: installazione dipendenze fallita.
-    pause
-    exit /b 1
+if "%HAS_PYTHON%"=="0" (
+    echo   Saltato: Python non presente.
+) else (
+    python -m pip install --upgrade pip --quiet
+    python -m pip install -r "%REPO_DIR%requirements.txt"
+    if errorlevel 1 (
+        echo ERRORE: installazione dipendenze fallita.
+        pause
+        exit /b 1
+    )
+    echo   OK - pytesseract e Pillow installati.
 )
-echo   OK - pytesseract e Pillow installati.
 echo.
 
 :: ─── Step 3: Tesseract OCR ───────────────────
 echo [3/5] Installazione Tesseract OCR...
-if exist "C:\Program Files\Tesseract-OCR\tesseract.exe" (
+if exist "%TESS_EXE%" (
     echo   Tesseract gia' installato, salto l'installazione.
 ) else (
-    :: Cerca prima il file locale nella cartella installers/
+    rem Cerca prima il file locale nella cartella installers\
     set "TESS_INSTALLER="
     for %%f in ("%INSTALLERS_DIR%\tesseract-ocr-w64-setup-*.exe") do set "TESS_INSTALLER=%%f"
 
@@ -105,9 +111,34 @@ if exist "%USERPROFILE%\tessdata\eng.traineddata" (
 echo.
 
 :: ─── Step 5: verifica finale ──────────────────
+:: Si interroga Tesseract direttamente, cosi' la verifica non richiede Python
 echo [5/5] Verifica installazione...
-python -c "import pytesseract, os; from pathlib import Path; pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'; os.environ['TESSDATA_PREFIX'] = str(Path.home() / 'tessdata'); langs = pytesseract.get_languages(); print('  Lingue disponibili:', langs); print('  OK - Tesseract funziona correttamente') if 'eng' in langs else print('  ATTENZIONE: eng non trovato')"
-if errorlevel 1 (
+if not exist "%TESS_EXE%" (
+    echo ERRORE: Tesseract non trovato in "%TESS_EXE%".
+    pause
+    exit /b 1
+)
+set "TESSDATA_PREFIX=%USERPROFILE%\tessdata"
+set "SETUP_OK=1"
+for %%l in (ita eng) do (
+    "%TESS_EXE%" --list-langs 2>nul | findstr /x /c:"%%l" >nul
+    if errorlevel 1 (
+        echo   ERRORE: lingua %%l non trovata in !TESSDATA_PREFIX!
+        set "SETUP_OK=0"
+    ) else (
+        echo   OK - lingua %%l disponibile.
+    )
+)
+if "%HAS_PYTHON%"=="1" (
+    python -c "import pytesseract, PIL" >nul 2>&1
+    if errorlevel 1 (
+        echo   ERRORE: le librerie pytesseract e Pillow non si importano.
+        set "SETUP_OK=0"
+    ) else (
+        echo   OK - librerie Python importabili.
+    )
+)
+if "%SETUP_OK%"=="0" (
     echo ERRORE: verifica fallita. Controlla i passi precedenti.
     pause
     exit /b 1
@@ -115,8 +146,17 @@ if errorlevel 1 (
 echo.
 
 echo ============================================
-echo   Setup completato! Per avviare il programma:
-echo     python image_to_text.py
+echo   Setup completato.
 echo ============================================
+if exist "%REPO_DIR%ImageToText.exe" (
+    echo   Avvia il programma con doppio clic su:
+    echo     !REPO_DIR!ImageToText.exe
+)
+if "%HAS_PYTHON%"=="1" (
+    echo   Dal sorgente:  python image_to_text.py
+) else if not exist "%REPO_DIR%ImageToText.exe" (
+    echo   ATTENZIONE: manca ImageToText.exe e Python non e' installato.
+    echo   Copia ImageToText.exe in questa cartella, oppure installa Python.
+)
 echo.
 pause
